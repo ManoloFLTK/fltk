@@ -52,6 +52,10 @@
 #if HAVE_PRIMARY_SELECTION
 #  include "primary-selection-client-protocol.h"
 #endif
+#if HAVE_WP_FRACTIONAL_SCALE
+#  include "fractional-scale-client-protocol.h"
+#  include "viewporter-client-protocol.h"
+#endif
 #include <assert.h>
 #include <sys/mman.h>
 #include <poll.h>
@@ -1461,6 +1465,14 @@ static void registry_handle_global(void *user_data, struct wl_registry *wl_regis
       wl_registry_bind(wl_registry, id, &zwp_primary_selection_device_manager_v1_interface, 1);
     if (seat_known) scr_driver->primary_selection_init();
 #endif // HAVE_PRIMARY_SELECTION
+#if HAVE_WP_FRACTIONAL_SCALE
+  } else if (strcmp(interface, wp_fractional_scale_manager_v1_interface.name) == 0) {
+    scr_driver->fractional_scale_manager = (struct wp_fractional_scale_manager_v1 *)
+      wl_registry_bind(wl_registry, id, &wp_fractional_scale_manager_v1_interface, 1);
+  } else if (strcmp(interface, wp_viewporter_interface.name) == 0) {
+    scr_driver->viewporter = (struct wp_viewporter *)
+      wl_registry_bind(wl_registry, id, &wp_viewporter_interface, 1);
+#endif
   }
 }
 

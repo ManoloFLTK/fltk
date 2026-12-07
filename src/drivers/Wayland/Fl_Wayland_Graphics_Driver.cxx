@@ -109,6 +109,7 @@ void Fl_Wayland_Graphics_Driver::create_shm_buffer(Fl_Wayland_Graphics_Driver::w
 
 struct Fl_Wayland_Graphics_Driver::wld_buffer *
     Fl_Wayland_Graphics_Driver::create_wld_buffer(int width, int height, bool with_shm) {
+printf("create_wld_buffer %dx%d\n",width,height);
   struct wld_buffer *buffer = (struct wld_buffer*)calloc(1, sizeof(struct wld_buffer));
   int stride = cairo_format_stride_for_width(cairo_format, width);
   cairo_init(&buffer->draw_buffer, width, height, stride, cairo_format);
@@ -183,7 +184,7 @@ void Fl_Wayland_Graphics_Driver::buffer_commit(struct wld_window *window, cairo_
   }
   window->buffer->in_use = true;
   wl_surface_attach(window->wl_surface, window->buffer->wl_buffer, 0, 0);
-  wl_surface_set_buffer_scale( window->wl_surface,
+  if (!window->fractional_gui_scale) wl_surface_set_buffer_scale( window->wl_surface,
       Fl_Wayland_Window_Driver::driver(window->fl_win)->wld_scale() );
   if (!window->covered) { // see issue #878
     window->frame_cb = wl_surface_frame(window->wl_surface);

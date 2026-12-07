@@ -30,6 +30,10 @@
 #if HAVE_XDG_DIALOG
 #  include "xdg-dialog-client-protocol.h"
 #endif
+#if HAVE_WP_FRACTIONAL_SCALE
+#  include "fractional-scale-client-protocol.h"
+#  include "viewporter-client-protocol.h"
+#endif
 #include <pango/pangocairo.h>
 #include <FL/Fl_Overlay_Window.H>
 #include <FL/Fl_Tooltip.H>
@@ -371,6 +375,11 @@ void Fl_Wayland_Window_Driver::make_current() {
   fl_window = (Window)window;
   float f = Fl::screen_scale(pWindow->screen_num());
   int wld_s = wld_scale();
+  if (window->fractional_gui_scale) {
+    wld_s = 1;
+    f *= window->fractional_gui_scale;
+  }
+printf("make_current: wld_s=%d f=%.2f fractional_gui_scale=%.2f\n",wld_s, f,window->fractional_gui_scale);
   if (!window->buffer) {
     window->buffer = Fl_Wayland_Graphics_Driver::create_wld_buffer(
            int(pWindow->w() * f) * wld_s, int(pWindow->h() * f) * wld_s, false);
@@ -524,6 +533,16 @@ void Fl_Wayland_Window_Driver::hide() {
       }
     }
     if (wld_win->custom_cursor) delete_cursor(wld_win->custom_cursor);
+#if HAVE_WP_FRACTIONAL_SCALE
+    if (wld_win->fractional_scale) {
+      wp_fractional_scale_v1_destroy(wld_win->fractional_scale);
+      wld_win->fractional_scale = NULL;
+    }
+    if (wld_win->viewport) {
+      wp_viewport_destroy(wld_win->viewport);
+      wld_win->viewport = NULL;
+    }
+#endif
     if (wld_win->wl_surface) {
       Fl_Wayland_Screen_Driver *scr_driver = (Fl_Wayland_Screen_Driver*)Fl::screen_driver();
 #if FLTK_HAVE_PEN_SUPPORT
@@ -1194,7 +1213,7 @@ static void xdg_toplevel_configure(void *data, struct xdg_toplevel *xdg_toplevel
   // runs for borderless top-level windows
   // under Weston: width & height are 0 during both calls, except if fullscreen
   struct wld_window *window = (struct wld_window*)data;
-//fprintf(stderr, "xdg_toplevel_configure: surface=%p size: %dx%d\n", window->wl_surface, width, height);
+fprintf(stderr, "xdg_toplevel_configure: surface=%p size: %dx%d\n", window->wl_surface, width, height);
   if (in_mouse_resize) {
     if (!parse_states(states, XDG_TOPLEVEL_STATE_RESIZING)) {
       in_mouse_resize = false;
@@ -1223,7 +1242,8 @@ static void xdg_toplevel_configure(void *data, struct xdg_toplevel *xdg_toplevel
     Fl_Window_Driver::driver(window->fl_win)->wait_for_expose_value = 0;
   }
   float f = Fl::screen_scale(window->fl_win->screen_num());
-  if (width == 0 || height == 0) {
+  if (window->fractional_gui_scale) f *= window->fractional_gui_scale;
+  if (width == 0 || height == 0 || window->fractional_gui_scale) {
     width = window->fl_win->w() * f;
     height = window->fl_win->h() * f;
   }
@@ -1305,6 +1325,34 @@ static const struct xdg_popup_listener popup_listener = {
   .configure = popup_configure,
   .popup_done = popup_done,
 };
+
+
+#if HAVE_WP_FRACTIONAL_SCALE
+
+static void preferred_scale(void *data, struct wp_fractional_scale_v1 *wp_fractional_scale_v1,
+                            uint32_t scale) {
+  struct wld_window *xid = (struct wld_window*)data;
+  if (scale % 120) {
+    xid->fractional_gui_scale = (scale / 120.f);
+    wl_fixed_t minus_one = wl_fixed_from_double(-1.);
+    wp_viewport_set_source(xid->viewport, minus_one, minus_one, minus_one, minus_one);
+    wp_viewport_set_destination(xid->viewport, xid->fl_win->w(), xid->fl_win->h());
+puts("call wp_viewport_set_source and wp_viewport_set_destination");
+  } else if (xid->fractional_scale) {
+    xid->fractional_gui_scale = 0;
+    wp_fractional_scale_v1_destroy(xid->fractional_scale);
+    xid->fractional_scale = NULL;
+    wp_viewport_destroy(xid->viewport);
+    xid->viewport = NULL;
+  }
+printf("preferred_scale: xid=%p fractional_gui_scale=%d%%\n",xid, int(100 * xid->fractional_gui_scale + .5));
+}
+
+static const struct wp_fractional_scale_v1_listener fractional_scale_listener = {
+    .preferred_scale = preferred_scale,
+};
+
+#endif // HAVE_WP_FRACTIONAL_SCALE
 
 
 bool Fl_Wayland_Window_Driver::in_flush_ = false;
@@ -1656,6 +1704,16 @@ void Fl_Wayland_Window_Driver::makeWindow()
     xdg_toplevel_set_app_id(new_window->xdg_toplevel,
                             pWindow->xclass() ? pWindow->xclass() : get_prog_name());
     if (pWindow->label()) xdg_toplevel_set_title(new_window->xdg_toplevel, pWindow->label());
+#if HAVE_WP_FRACTIONAL_SCALE
+    if (scr_driver->fractional_scale_manager) {
+      new_window->fractional_scale = wp_fractional_scale_manager_v1_get_fractional_scale(
+                                      scr_driver->fractional_scale_manager, new_window->wl_surface);
+      wp_fractional_scale_v1_add_listener(new_window->fractional_scale,
+                                          &fractional_scale_listener, new_window);
+      new_window->viewport = wp_viewporter_get_viewport(scr_driver->viewporter, new_window->wl_surface);
+puts("make_window: create fractional_scale and viewport");
+    }
+#endif
     wl_surface_commit(new_window->wl_surface);
     pWindow->border(0);
   }
@@ -2058,7 +2116,7 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   }
   Fl_Window *parent = this->parent() ? pWindow->window() : NULL;
   struct wld_window *parent_xid = parent ? fl_wl_xid(parent) : NULL;
-//printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
+printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
   if (depth == 1 && fl_win && parent_xid && parent_xid->frame_cb && can_expand_outside_parent_) {
     // When moving or resizing a subwindow independently from its parent while the parent window
     // is being redrawn, the processing depends on whether the moved/resize window
@@ -2127,8 +2185,16 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
       fl_win->configured_width = W;
       fl_win->configured_height = H;
       W *= f; H *= f;
-      xdg_surface_set_window_geometry(fl_win->xdg_surface, 0, 0, W, H);
-      //printf("xdg_surface_set_window_geometry: %dx%d\n",W, H);
+#if HAVE_WP_FRACTIONAL_SCALE
+      if (fl_win->viewport) {
+        wp_viewport_set_destination(fl_win->viewport, W, H);
+        printf("wp_viewport_set_destination: %dx%d\n",W, H);
+      } else
+#endif
+      {
+        xdg_surface_set_window_geometry(fl_win->xdg_surface, 0, 0, W, H);
+        //printf("xdg_surface_set_window_geometry: %dx%d\n",W, H);
+      }
     }
   } else if (!in_handle_configure && xdg_toplevel() && Fl::e_state == FL_BUTTON1) {
     // Wayland doesn't provide a way for the app to set the window position on screen.

@@ -165,6 +165,11 @@ struct wld_window {
 #if HAVE_XDG_DIALOG
   struct xdg_dialog_v1 *xdg_dialog;
 #endif
+#if HAVE_WP_FRACTIONAL_SCALE
+  struct wp_fractional_scale_v1 *fractional_scale;
+  struct wp_viewport *viewport;
+#endif
+  float fractional_gui_scale; // FLTK scale factor when using fractional scale, 0 if not using it
   enum Fl_Wayland_Window_Driver::kind kind;
   int configured_width;
   int configured_height;
