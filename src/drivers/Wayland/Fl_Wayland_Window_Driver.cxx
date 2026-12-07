@@ -1652,6 +1652,17 @@ void Fl_Wayland_Window_Driver::makeWindow()
     wl_surface_set_opaque_region(new_window->wl_surface, NULL);
   }
 
+#if HAVE_WP_FRACTIONAL_SCALE
+  if (!popup_window() && scr_driver->fractional_scale_manager) {
+    new_window->fractional_scale = wp_fractional_scale_manager_v1_get_fractional_scale(
+                                    scr_driver->fractional_scale_manager, new_window->wl_surface);
+    wp_fractional_scale_v1_add_listener(new_window->fractional_scale,
+                                        &fractional_scale_listener, new_window);
+    new_window->viewport = wp_viewporter_get_viewport(scr_driver->viewporter, new_window->wl_surface);
+puts("make_window: create fractional_scale and viewport");
+  }
+#endif
+
   if (popup_window()) { // a menu window or tooltip
     is_floatingtitle = process_menu_or_tooltip(new_window);
 
@@ -1704,16 +1715,6 @@ void Fl_Wayland_Window_Driver::makeWindow()
     xdg_toplevel_set_app_id(new_window->xdg_toplevel,
                             pWindow->xclass() ? pWindow->xclass() : get_prog_name());
     if (pWindow->label()) xdg_toplevel_set_title(new_window->xdg_toplevel, pWindow->label());
-#if HAVE_WP_FRACTIONAL_SCALE
-    if (scr_driver->fractional_scale_manager) {
-      new_window->fractional_scale = wp_fractional_scale_manager_v1_get_fractional_scale(
-                                      scr_driver->fractional_scale_manager, new_window->wl_surface);
-      wp_fractional_scale_v1_add_listener(new_window->fractional_scale,
-                                          &fractional_scale_listener, new_window);
-      new_window->viewport = wp_viewporter_get_viewport(scr_driver->viewporter, new_window->wl_surface);
-puts("make_window: create fractional_scale and viewport");
-    }
-#endif
     wl_surface_commit(new_window->wl_surface);
     pWindow->border(0);
   }
@@ -2116,7 +2117,7 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   }
   Fl_Window *parent = this->parent() ? pWindow->window() : NULL;
   struct wld_window *parent_xid = parent ? fl_wl_xid(parent) : NULL;
-printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
+//printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
   if (depth == 1 && fl_win && parent_xid && parent_xid->frame_cb && can_expand_outside_parent_) {
     // When moving or resizing a subwindow independently from its parent while the parent window
     // is being redrawn, the processing depends on whether the moved/resize window
@@ -2154,9 +2155,9 @@ printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_
       }
       fl_win->configured_width = W;
       fl_win->configured_height = H;
+      int asked_W = int(W * f), asked_H = int(H * f);
       if (!in_handle_configure && xdg_toplevel()) {
         if (Fl_Window::is_a_rescale()) size_range();
-        int asked_W = int(W * f), asked_H = int(H * f);
         struct libdecor_state *state = libdecor_state_new(asked_W, asked_H);
         // necessary only if resize is initiated by prog
         libdecor_frame_commit(fl_win->frame, state, NULL);
@@ -2175,11 +2176,23 @@ printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_
           fl_win->floating_height = asked_H;
         }
       }
+#if HAVE_WP_FRACTIONAL_SCALE
+      if (fl_win->viewport) {
+        wp_viewport_set_destination(fl_win->viewport, asked_W, asked_H);
+        printf("wp_viewport_set_destination: %dx%d\n",asked_W, asked_H);
+      }
+#endif
     } else if (fl_win->kind == SUBWINDOW && fl_win->subsurface) { // a subwindow
       wl_subsurface_set_position(fl_win->subsurface, X * f, Y * f);
       if (!pWindow->as_gl_window()) Fl_Wayland_Graphics_Driver::buffer_release(fl_win);
       fl_win->configured_width = W;
       fl_win->configured_height = H;
+#if HAVE_WP_FRACTIONAL_SCALE
+      if (fl_win->viewport) {
+        wp_viewport_set_destination(fl_win->viewport, W, H);
+        printf("wp_viewport_set_destination: %dx%d\n",W, H);
+      }
+#endif
     } else if (fl_win->xdg_surface) { // a window without border
       if (!pWindow->as_gl_window()) Fl_Wayland_Graphics_Driver::buffer_release(fl_win);
       fl_win->configured_width = W;
@@ -2369,8 +2382,9 @@ int Fl_Wayland_Window_Driver::wld_scale() {
 
 float Fl_Wayland_Window_Driver::pixels_per_unit()
 {
-  int d = wld_scale();
-  return d * Fl::screen_driver()->scale(screen_num());
+  struct wld_window *xid = fl_wl_xid(pWindow);
+  float f = Fl::screen_driver()->scale(screen_num());
+  return (xid && xid->fractional_gui_scale ? xid->fractional_gui_scale : wld_scale()) * f;
 }
 
 

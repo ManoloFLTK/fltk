@@ -280,13 +280,14 @@ void Fl_Wayland_Gl_Window_Driver::make_current_before() {
     int W = pWindow->pixel_w();
     int H = pWindow->pixel_h();
     int scale = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
+    if (win->fractional_gui_scale) scale = 1;
     egl_window = wl_egl_window_create(surface, (W/scale)*scale, (H/scale)*scale);
     if (egl_window == EGL_NO_SURFACE) {
       Fl::fatal("Can't create egl window with wl_egl_window_create()\n");
     }
     Fl_Wayland_Gl_Choice *g = (Fl_Wayland_Gl_Choice*)this->g();
     egl_surface = eglCreateWindowSurface(egl_display, g->egl_conf, egl_window, NULL);
-    wl_surface_set_buffer_scale(surface, scale);
+    if (scale > 1) wl_surface_set_buffer_scale(surface, scale);
     if (mode() & FL_ALPHA) wl_surface_set_opaque_region(surface, NULL);
     // Tested apps: shape, glpuzzle, cube, fractals, gl_overlay, fullscreen, unittests,
     //   OpenGL3-glut-test, OpenGL3test.
@@ -404,10 +405,15 @@ static void delayed_scissor(Fl_Wayland_Gl_Window_Driver *dr) {
 
 void Fl_Wayland_Gl_Window_Driver::resize(int is_a_resize, int W, int H) {
   if (!egl_window) return;
+  struct wld_window *xid = fl_wl_xid(pWindow);
   float f = Fl::screen_scale(pWindow->screen_num());
   int s = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
-  W = int(W * f) * s; // W, H must be multiples of int s
-  H = int(H * f) * s;
+  if (xid->fractional_gui_scale) {
+    f *= xid->fractional_gui_scale;
+    s = 1;
+  }
+  W = ceil(W * f) * s; // W, H must be multiples of int s
+  H = ceil(H * f) * s;
   int W2, H2;
   wl_egl_window_get_attached_size(egl_window, &W2, &H2);
   if (is_a_resize || W2 != W || H2 != H) {

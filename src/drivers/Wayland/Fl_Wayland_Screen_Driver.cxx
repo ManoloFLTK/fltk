@@ -1225,7 +1225,7 @@ static void output_done(void *data, struct wl_output *wl_output)
     Fl_Window *W = win->fl_win;
     if (win->buffer || W->as_gl_window()) {
       if (W->as_gl_window()) {
-        wl_surface_set_buffer_scale(win->wl_surface, output->wld_scale);
+        if (!win->fractional_gui_scale) wl_surface_set_buffer_scale(win->wl_surface, output->wld_scale);
         Fl_Window_Driver::driver(W)->is_a_rescale(true);
         W->resize(W->x(), W->y(), W->w(), W->h());
         Fl_Window_Driver::driver(W)->is_a_rescale(false);
