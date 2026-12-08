@@ -144,6 +144,7 @@ public:
   static Fl_Window *previous_floatingtitle; // to support floating menuwindow w/ title
   void allow_expand_outside_parent() override { can_expand_outside_parent_ = true; }
   float pixels_per_unit() override;
+  float drawing_scale_factor(int &d);
 };
 
 

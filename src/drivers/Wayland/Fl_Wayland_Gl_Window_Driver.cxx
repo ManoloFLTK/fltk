@@ -272,11 +272,16 @@ void Fl_Wayland_Gl_Window_Driver::make_current_before() {
   if (!egl_window) {
     struct wld_window *win = fl_wl_xid(pWindow);
     struct wl_surface *surface = win->wl_surface;
+    Fl_Wayland_Screen_Driver *scr_dr = (Fl_Wayland_Screen_Driver*)Fl::screen_driver();
     if (pWindow->parent()) { // force toplevel win to enter its display before sizing GL subwin
       win = fl_wl_xid(pWindow->top_window());
-      struct libdecor *ld = ((Fl_Wayland_Screen_Driver*)Fl::screen_driver())->libdecor_context;
-      while (wl_list_empty(&win->outputs)) libdecor_dispatch(ld, 0);
+      while (wl_list_empty(&win->outputs)) libdecor_dispatch(scr_dr->libdecor_context, 0);
     }
+#if HAVE_WP_FRACTIONAL_SCALE
+    else if (scr_dr->fractional_scale_manager) {
+      while (!win->fractional_gui_scale) libdecor_dispatch(scr_dr->libdecor_context, 0);
+    }
+#endif
     int W = pWindow->pixel_w();
     int H = pWindow->pixel_h();
     int scale = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
@@ -405,20 +410,16 @@ static void delayed_scissor(Fl_Wayland_Gl_Window_Driver *dr) {
 
 void Fl_Wayland_Gl_Window_Driver::resize(int is_a_resize, int W, int H) {
   if (!egl_window) return;
-  struct wld_window *xid = fl_wl_xid(pWindow);
-  float f = Fl::screen_scale(pWindow->screen_num());
-  int s = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
-  if (xid->fractional_gui_scale) {
-    f *= xid->fractional_gui_scale;
-    s = 1;
-  }
+  int s;
+  float f = Fl_Wayland_Window_Driver::driver(pWindow)->drawing_scale_factor(s);
   W = int(W * f + .5f) * s; // W, H must be multiples of int s
   H = int(H * f + .5f) * s;
   int W2, H2;
   wl_egl_window_get_attached_size(egl_window, &W2, &H2);
+printf("Fl_Wayland_Gl_Window_Driver::resize: new %dx%d old=%dx%d\n",W,H,W2,H2);
   if (is_a_resize || W2 != W || H2 != H) {
     wl_egl_window_resize(egl_window, W, H, 0, 0);
-    wl_surface_set_buffer_scale(fl_wl_xid(pWindow)->wl_surface, s);
+    if (s > 1) wl_surface_set_buffer_scale(fl_wl_xid(pWindow)->wl_surface, s);
   }
   /* CONTROL_LEAKING_SUB_GL_WINDOWS
   if (Fl_Wayland_Window_Driver::driver(pWindow)->subRect()) {

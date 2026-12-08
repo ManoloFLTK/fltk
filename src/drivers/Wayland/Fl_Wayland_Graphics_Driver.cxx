@@ -142,9 +142,8 @@ const struct wl_callback_listener *Fl_Wayland_Graphics_Driver::p_surface_frame_l
 // copy pixels in region r from the Cairo surface to the Wayland buffer
 static void copy_region(struct wld_window *window, cairo_region_t *r) {
   struct Fl_Wayland_Graphics_Driver::wld_buffer *buffer = window->buffer;
-  float f = Fl::screen_scale(window->fl_win->screen_num());
-  int d = Fl_Wayland_Window_Driver::driver(window->fl_win)->wld_scale();
-  if (window->fractional_gui_scale) { d = 1; f *= window->fractional_gui_scale; }
+  int d;
+  float f = Fl_Wayland_Window_Driver::driver(window->fl_win)->drawing_scale_factor(d);
   int count = cairo_region_num_rectangles(r);
   cairo_rectangle_int_t rect;
   for (int i = 0; i < count; i++) {

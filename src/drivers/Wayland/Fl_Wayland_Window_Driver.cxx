@@ -373,16 +373,12 @@ void Fl_Wayland_Window_Driver::make_current() {
 
   Fl_Wayland_Window_Driver::wld_window = window;
   fl_window = (Window)window;
-  float f = Fl::screen_scale(pWindow->screen_num());
-  int wld_s = wld_scale();
-  if (window->fractional_gui_scale) {
-    wld_s = 1;
-    f *= window->fractional_gui_scale;
-  }
+  int wld_s;
+  float f = drawing_scale_factor(wld_s);
 printf("make_current: wld_s=%d f=%.2f fractional_gui_scale=%.2f\n",wld_s, f,window->fractional_gui_scale);
   if (!window->buffer) {
     window->buffer = Fl_Wayland_Graphics_Driver::create_wld_buffer(
-           int(pWindow->w() * f) * wld_s, int(pWindow->h() * f) * wld_s, false);
+           int(pWindow->w() * f + 0.5f) * wld_s, int(pWindow->h() * f + 0.5f) * wld_s, false);
     ((Fl_Cairo_Graphics_Driver*)fl_graphics_driver)->needs_commit_tag(
                                             &window->buffer->draw_buffer_needs_commit);
   }
@@ -2382,9 +2378,20 @@ int Fl_Wayland_Window_Driver::wld_scale() {
 
 float Fl_Wayland_Window_Driver::pixels_per_unit()
 {
+  int d;
+  float f = drawing_scale_factor(d);
+  return f * d;
+}
+
+
+float Fl_Wayland_Window_Driver::drawing_scale_factor(int &d) {
   struct wld_window *xid = fl_wl_xid(pWindow);
-  float f = Fl::screen_driver()->scale(screen_num());
-  return (xid && xid->fractional_gui_scale ? xid->fractional_gui_scale : wld_scale()) * f;
+  float f = Fl::screen_scale(pWindow->screen_num());
+  if (xid && xid->fractional_gui_scale) {
+    f *= xid->fractional_gui_scale;
+    d = 1;
+  } else d = wld_scale();
+  return f;
 }
 
 
