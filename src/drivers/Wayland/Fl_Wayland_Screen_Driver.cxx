@@ -2104,8 +2104,8 @@ Fl_RGB_Image *Fl_Wayland_Screen_Driver::read_win_rectangle(int X, int Y, int w, 
     buffer = Fl_Wayland_Graphics_Driver::offscreen_buffer(
                                               dr->image_surface()->offscreen());
   }
-  float s = win ?
-    Fl_Wayland_Window_Driver::driver(win)->wld_scale() * scale(win->screen_num()) :
+  int unused;
+  float s = win ? Fl_Wayland_Window_Driver::driver(win)->drawing_scale_factor(unused) :
                   Fl_Surface_Device::surface()->driver()->scale();
   int Xs, Ys, ws, hs;
   if (s == 1) {
