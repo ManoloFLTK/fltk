@@ -1328,19 +1328,17 @@ static const struct xdg_popup_listener popup_listener = {
 static void preferred_scale(void *data, struct wp_fractional_scale_v1 *wp_fractional_scale_v1,
                             uint32_t scale) {
   struct wld_window *xid = (struct wld_window*)data;
-  if (scale % 120) {
-    xid->fractional_gui_scale = (scale / 120.f);
-    wl_fixed_t minus_one = wl_fixed_from_double(-1.);
-    wp_viewport_set_source(xid->viewport, minus_one, minus_one, minus_one, minus_one);
-    wp_viewport_set_destination(xid->viewport, xid->fl_win->w(), xid->fl_win->h());
-puts("call wp_viewport_set_source and wp_viewport_set_destination");
-  } else if (xid->fractional_scale) {
-    xid->fractional_gui_scale = 0;
-    wp_fractional_scale_v1_destroy(xid->fractional_scale);
-    xid->fractional_scale = NULL;
-    wp_viewport_destroy(xid->viewport);
-    xid->viewport = NULL;
+  float old_fractional = xid->fractional_gui_scale;
+  xid->fractional_gui_scale = (scale / 120.f);
+  wl_fixed_t minus_one = wl_fixed_from_double(-1.);
+  wp_viewport_set_source(xid->viewport, minus_one, minus_one, minus_one, minus_one);
+  wp_viewport_set_destination(xid->viewport, xid->fl_win->w(), xid->fl_win->h());
+  if (old_fractional) {
+    Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(true);
+    xid->fl_win->size(xid->fl_win->w(), xid->fl_win->h());
+    Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(false);
   }
+puts("call wp_viewport_set_source and wp_viewport_set_destination");
 printf("preferred_scale: xid=%p fractional_gui_scale=%d%%\n",xid, int(100 * xid->fractional_gui_scale + .5));
 }
 
@@ -2104,7 +2102,7 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   int is_a_move = (X != x() || Y != y());
   bool true_rescale = Fl_Window::is_a_rescale();
   float f = fl_win ? Fl::screen_scale(pWindow->screen_num()) : 1;
-  if (fl_win && fl_win->buffer) {
+  if (!true_rescale && fl_win && fl_win->buffer) {
     int scale = wld_scale();
     int stride = cairo_format_stride_for_width(
                  Fl_Cairo_Graphics_Driver::cairo_format, int(W * f) * scale );
@@ -2386,8 +2384,7 @@ int Fl_Wayland_Window_Driver::wld_scale() {
 float Fl_Wayland_Window_Driver::pixels_per_unit()
 {
   int d;
-  float f = drawing_scale_factor(d);
-  return f * d;
+  return drawing_scale_factor(d) * d;
 }
 
 
