@@ -1687,6 +1687,13 @@ puts("make_window: create fractional_scale and viewport");
                                                              parent->wl_surface);
 //fprintf(stderr, "makeWindow: subsurface=%p\n", new_window->subsurface);
     float f = Fl::screen_scale(pWindow->top_window()->screen_num());
+#if HAVE_WP_FRACTIONAL_SCALE
+    if (new_window->viewport) {
+      while (!parent->fractional_gui_scale) libdecor_dispatch(scr_driver->libdecor_context, 0);
+      wp_viewport_set_destination(new_window->viewport, pWindow->w() * f + .5f, pWindow->h() * f + .5f);
+printf("wp_viewport_set_destination: %.0fx%.0f\n",pWindow->w() * f + .5f, pWindow->h() * f + .5f);
+    }
+#endif
     wl_subsurface_set_position(new_window->subsurface, pWindow->x() * f, pWindow->y() * f);
     wl_subsurface_set_desync(new_window->subsurface); // important
     // Next 5 statements ensure the subsurface will be mapped because:
@@ -1694,14 +1701,6 @@ puts("make_window: create fractional_scale and viewport");
     // the state of the parent surface is applied."
     new_window->configured_width = pWindow->w();
     new_window->configured_height = pWindow->h();
-#if HAVE_WP_FRACTIONAL_SCALE
-    if (new_window->viewport) {
-      if (pWindow->window()->parent()) parent = fl_wl_xid(pWindow->top_window());
-      while (wl_list_empty(&parent->outputs)) libdecor_dispatch(scr_driver->libdecor_context, 0);
-      wp_viewport_set_destination(new_window->viewport, pWindow->w() * f + .5f, pWindow->h() * f + .5f);
-printf("wp_viewport_set_destination: %.0fx%.0f\n",pWindow->w() * f + .5f, pWindow->h() * f + .5f);
-    }
-#endif
     if (!pWindow->as_gl_window())  {
       wl_surface_commit(parent->wl_surface);
     }
