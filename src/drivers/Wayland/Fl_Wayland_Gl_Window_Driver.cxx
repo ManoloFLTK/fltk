@@ -412,8 +412,8 @@ void Fl_Wayland_Gl_Window_Driver::resize(int is_a_resize, int W, int H) {
     f *= xid->fractional_gui_scale;
     s = 1;
   }
-  W = ceil(W * f) * s; // W, H must be multiples of int s
-  H = ceil(H * f) * s;
+  W = int(W * f + .5f) * s; // W, H must be multiples of int s
+  H = int(H * f + .5f) * s;
   int W2, H2;
   wl_egl_window_get_attached_size(egl_window, &W2, &H2);
   if (is_a_resize || W2 != W || H2 != H) {

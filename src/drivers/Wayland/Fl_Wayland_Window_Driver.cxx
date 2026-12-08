@@ -2155,7 +2155,7 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
       }
       fl_win->configured_width = W;
       fl_win->configured_height = H;
-      int asked_W = int(W * f), asked_H = int(H * f);
+      int asked_W = int(W * f + .5f), asked_H = int(H * f + .5f);
       if (!in_handle_configure && xdg_toplevel()) {
         if (Fl_Window::is_a_rescale()) size_range();
         struct libdecor_state *state = libdecor_state_new(asked_W, asked_H);
@@ -2189,15 +2189,15 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
       fl_win->configured_height = H;
 #if HAVE_WP_FRACTIONAL_SCALE
       if (fl_win->viewport) {
-        wp_viewport_set_destination(fl_win->viewport, W, H);
-        printf("wp_viewport_set_destination: %dx%d\n",W, H);
+        wp_viewport_set_destination(fl_win->viewport, W * f + .5f, H * f + .5f);
+        printf("wp_viewport_set_destination: %.0fx%.0f\n",W * f + .5f, H * f + .5f);
       }
 #endif
     } else if (fl_win->xdg_surface) { // a window without border
       if (!pWindow->as_gl_window()) Fl_Wayland_Graphics_Driver::buffer_release(fl_win);
       fl_win->configured_width = W;
       fl_win->configured_height = H;
-      W *= f; H *= f;
+      W = W * f + .5f; H = H * f + .5f;
 #if HAVE_WP_FRACTIONAL_SCALE
       if (fl_win->viewport) {
         wp_viewport_set_destination(fl_win->viewport, W, H);
