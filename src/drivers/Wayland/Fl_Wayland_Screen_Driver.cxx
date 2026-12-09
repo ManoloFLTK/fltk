@@ -1738,6 +1738,14 @@ void Fl_Wayland_Screen_Driver::close_display() {
     wp_cursor_shape_manager = NULL;
   }
 #endif // HAVE_CURSOR_SHAPE
+#if HAVE_WP_FRACTIONAL_SCALE
+  if (fractional_scale_manager) {
+    wp_viewporter_destroy(viewporter);
+    viewporter = NULL;
+    wp_fractional_scale_manager_v1_destroy(fractional_scale_manager);
+    fractional_scale_manager = NULL;
+  }
+#endif // HAVE_WP_FRACTIONAL_SCALE
 
   if (libdecor_context) {
     Fl::remove_fd(libdecor_get_fd(libdecor_context));
