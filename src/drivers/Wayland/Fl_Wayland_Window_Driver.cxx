@@ -666,7 +666,8 @@ int Fl_Wayland_Window_Driver::scroll(int src_x, int src_y, int src_w, int src_h,
 {
   struct wld_window * xid = fl_wl_xid(pWindow);
   struct Fl_Wayland_Graphics_Driver::wld_buffer *buffer = xid->buffer;
-  float s = wld_scale() * fl_graphics_driver->scale();
+  int unused;
+  float s = drawing_scale_factor(unused);
   if (s != 1) {
     src_x = src_x * s;
     src_y = src_y * s;
@@ -723,7 +724,8 @@ static void change_scale(Fl_Wayland_Screen_Driver::output *output, struct wld_wi
       i++;
     }
   }
-  float post_scale = Fl::screen_scale(win_driver->screen_num()) * output->wld_scale;
+  int d;
+  float post_scale = win_driver->drawing_scale_factor(d) * d;
 //printf("pre_scale=%.1f post_scale=%.1f\n", pre_scale, post_scale);
   if (post_scale != pre_scale) {
     if (window->kind == Fl_Wayland_Window_Driver::POPUP) {
@@ -784,7 +786,8 @@ static void surface_leave(void *data, struct wl_surface *wl_surface,
   Fl_Wayland_Screen_Driver::output *output =
     (Fl_Wayland_Screen_Driver::output*)wl_output_get_user_data(wl_output);
   Fl_Wayland_Window_Driver *win_driver = Fl_Wayland_Window_Driver::driver(window->fl_win);
-  float pre_scale = Fl::screen_scale(win_driver->screen_num()) * win_driver->wld_scale();
+  int d;
+  float pre_scale = win_driver->drawing_scale_factor(d) * d;
   struct Fl_Wayland_Window_Driver::surface_output *s_output;
   int count = 0;
   wl_list_for_each(s_output, &window->outputs, link) {
@@ -2103,10 +2106,11 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   bool true_rescale = Fl_Window::is_a_rescale();
   float f = fl_win ? Fl::screen_scale(pWindow->screen_num()) : 1;
   if (!true_rescale && fl_win && fl_win->buffer) {
-    int scale = wld_scale();
+    int scale;
+    float f2 = drawing_scale_factor(scale);
     int stride = cairo_format_stride_for_width(
-                 Fl_Cairo_Graphics_Driver::cairo_format, int(W * f) * scale );
-    size_t bsize = stride * int(H * f) * scale;
+                 Fl_Cairo_Graphics_Driver::cairo_format, int(W * f2) * scale );
+    size_t bsize = stride * int(H * f2) * scale;
     true_rescale = (bsize != fl_win->buffer->draw_buffer.data_size);
   }
   int is_a_resize = (W != w() || H != h() || true_rescale);
