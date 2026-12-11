@@ -109,7 +109,6 @@ void Fl_Wayland_Graphics_Driver::create_shm_buffer(Fl_Wayland_Graphics_Driver::w
 
 struct Fl_Wayland_Graphics_Driver::wld_buffer *
     Fl_Wayland_Graphics_Driver::create_wld_buffer(int width, int height, bool with_shm) {
-printf("create_wld_buffer %dx%d\n",width,height);
   struct wld_buffer *buffer = (struct wld_buffer*)calloc(1, sizeof(struct wld_buffer));
   int stride = cairo_format_stride_for_width(cairo_format, width);
   cairo_init(&buffer->draw_buffer, width, height, stride, cairo_format);
