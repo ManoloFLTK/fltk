@@ -1336,7 +1336,7 @@ static void preferred_scale(void *data, struct wp_fractional_scale_v1 *wp_fracti
   wl_fixed_t minus_one = wl_fixed_from_double(-1.);
   wp_viewport_set_source(xid->viewport, minus_one, minus_one, minus_one, minus_one);
   wp_viewport_set_destination(xid->viewport, xid->fl_win->w(), xid->fl_win->h());
-  if (old_fractional) {
+  if (old_fractional || Fl_Window_Driver::driver(xid->fl_win)->wait_for_expose_value) {
     Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(true);
     xid->fl_win->size(xid->fl_win->w(), xid->fl_win->h());
     Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(false);
