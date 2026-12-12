@@ -277,11 +277,11 @@ void Fl_Wayland_Gl_Window_Driver::make_current_before() {
       win = fl_wl_xid(pWindow->top_window());
       while (wl_list_empty(&win->outputs)) libdecor_dispatch(scr_dr->libdecor_context, 0);
     }
-#if HAVE_WP_FRACTIONAL_SCALE
+/*#if HAVE_WP_FRACTIONAL_SCALE
     else if (scr_dr->fractional_scale_manager) {
       while (!win->fractional_gui_scale) libdecor_dispatch(scr_dr->libdecor_context, 0);
     }
-#endif
+#endif*/
     int W = pWindow->pixel_w();
     int H = pWindow->pixel_h();
     int scale = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
@@ -412,14 +412,19 @@ void Fl_Wayland_Gl_Window_Driver::resize(int is_a_resize, int W, int H) {
   if (!egl_window) return;
   int s;
   float f = Fl_Wayland_Window_Driver::driver(pWindow)->drawing_scale_factor(s);
-  W = int(W * f + .5f) * s; // W, H must be multiples of int s
-  H = int(H * f + .5f) * s;
+  int d = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
+  float f2;
+  if (fl_wl_xid(pWindow)->fractional_gui_scale) f2 = f / d; // when using fractional scale
+  else f2 = Fl::screen_scale(pWindow->screen_num()); // when not using fractional scale
+  W = int(W * f2 + 0.5f) * d;
+  H = int(H * f2 + 0.5f) * d;
   int W2, H2;
   wl_egl_window_get_attached_size(egl_window, &W2, &H2);
-printf("Fl_Wayland_Gl_Window_Driver::resize: new %dx%d old=%dx%d\n",W,H,W2,H2);
   if (is_a_resize || W2 != W || H2 != H) {
+printf("GL scene size: %dx%d\n",W,H);
     wl_egl_window_resize(egl_window, W, H, 0, 0);
     if (s > 1) wl_surface_set_buffer_scale(fl_wl_xid(pWindow)->wl_surface, s);
+    pWindow->redraw();
   }
   /* CONTROL_LEAKING_SUB_GL_WINDOWS
   if (Fl_Wayland_Window_Driver::driver(pWindow)->subRect()) {

@@ -375,12 +375,18 @@ void Fl_Wayland_Window_Driver::make_current() {
   fl_window = (Window)window;
   int wld_s;
   float f = drawing_scale_factor(wld_s);
-  if (!window->buffer) {
-    window->buffer = Fl_Wayland_Graphics_Driver::create_wld_buffer(
-           int(pWindow->w() * f + 0.5f) * wld_s, int(pWindow->h() * f + 0.5f) * wld_s, false);
+  //printf("make_current called drawing_scale_factor f=%.2f wld_s=%d\n",f,wld_s);
+  if (!window->buffer) { // Compute pixel size of buffer that fits the wl_surface
+    int pixel_w, pixel_h, d = wld_scale();
+    float f2;
+    if (window->fractional_gui_scale) f2 = f / d; // when using fractional scale
+    else f2 = Fl::screen_scale(pWindow->screen_num()); // when not using fractional scale
+    pixel_w = int(pWindow->w() * f2 + 0.5f) * d;
+    pixel_h = int(pWindow->h() * f2 + 0.5f) * d;
+    window->buffer = Fl_Wayland_Graphics_Driver::create_wld_buffer(pixel_w, pixel_h, false);
     ((Fl_Cairo_Graphics_Driver*)fl_graphics_driver)->needs_commit_tag(
                                             &window->buffer->draw_buffer_needs_commit);
-printf("create_wld_buffer: xid=%p FLTK=%dx%d px=%dx%d\n",window,pWindow->w(), pWindow->h(), int(pWindow->w() * f + 0.5f) * wld_s, int(pWindow->h() * f + 0.5f) * wld_s);
+printf("create_wld_buffer: xid=%p FLTK=%dx%d px=%dx%d f=%.2f wld_s=%d\n",window,pWindow->w(), pWindow->h(), pixel_w, pixel_h,f,wld_s);
   }
   ((Fl_Wayland_Graphics_Driver*)fl_graphics_driver)->set_cairo(
                       window->buffer->draw_buffer.cairo_, f * wld_s);
@@ -1334,9 +1340,10 @@ static void preferred_scale(void *data, struct wp_fractional_scale_v1 *wp_fracti
   float old_fractional = xid->fractional_gui_scale;
   xid->fractional_gui_scale = (scale / 120.f);
   wl_fixed_t minus_one = wl_fixed_from_double(-1.);
+  float f = Fl::screen_scale(xid->fl_win->screen_num());
   wp_viewport_set_source(xid->viewport, minus_one, minus_one, minus_one, minus_one);
-  wp_viewport_set_destination(xid->viewport, xid->fl_win->w(), xid->fl_win->h());
-  if (old_fractional) {
+  wp_viewport_set_destination(xid->viewport, xid->fl_win->w() * f + 0.5f, xid->fl_win->h() * f + 0.5f);
+  if (old_fractional || xid->fl_win->parent()) {
     Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(true);
     xid->fl_win->size(xid->fl_win->w(), xid->fl_win->h());
     Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(false);
@@ -2106,8 +2113,8 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
     int scale;
     float f2 = drawing_scale_factor(scale);
     int stride = cairo_format_stride_for_width(
-                 Fl_Cairo_Graphics_Driver::cairo_format, int(W * f2) * scale );
-    size_t bsize = stride * int(H * f2) * scale;
+                 Fl_Cairo_Graphics_Driver::cairo_format, int(W * f2 + 0.5f) * scale);
+    size_t bsize = stride * int(H * f2 + 0.5f) * scale;
     true_rescale = (bsize != fl_win->buffer->draw_buffer.data_size);
   }
   int is_a_resize = (W != w() || H != h() || true_rescale);
