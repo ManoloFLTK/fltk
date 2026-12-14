@@ -410,14 +410,7 @@ static void delayed_scissor(Fl_Wayland_Gl_Window_Driver *dr) {
 
 void Fl_Wayland_Gl_Window_Driver::resize(int is_a_resize, int W, int H) {
   if (!egl_window) return;
-  int s;
-  float f = Fl_Wayland_Window_Driver::driver(pWindow)->drawing_scale_factor(s);
-  int d = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
-  float f2;
-  if (fl_wl_xid(pWindow)->fractional_gui_scale) f2 = f / d; // when using fractional scale
-  else f2 = Fl::screen_scale(pWindow->screen_num()); // when not using fractional scale
-  W = int(W * f2 + 0.5f) * d;
-  H = int(H * f2 + 0.5f) * d;
+  int s = Fl_Wayland_Window_Driver::driver(pWindow)->calc_buffer_size(W, H);
   int W2, H2;
   wl_egl_window_get_attached_size(egl_window, &W2, &H2);
   if (is_a_resize || W2 != W || H2 != H) {

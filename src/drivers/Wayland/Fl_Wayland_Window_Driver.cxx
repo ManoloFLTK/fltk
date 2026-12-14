@@ -375,18 +375,13 @@ void Fl_Wayland_Window_Driver::make_current() {
   fl_window = (Window)window;
   int wld_s;
   float f = drawing_scale_factor(wld_s);
-  //printf("make_current called drawing_scale_factor f=%.2f wld_s=%d\n",f,wld_s);
   if (!window->buffer) { // Compute pixel size of buffer that fits the wl_surface
-    int pixel_w, pixel_h, d = wld_scale();
-    float f2;
-    if (window->fractional_gui_scale) f2 = f / d; // when using fractional scale
-    else f2 = Fl::screen_scale(pWindow->screen_num()); // when not using fractional scale
-    pixel_w = int(pWindow->w() * f2 + 0.5f) * d;
-    pixel_h = int(pWindow->h() * f2 + 0.5f) * d;
+    int pixel_w = w(), pixel_h = h();
+    calc_buffer_size(pixel_w, pixel_h);
     window->buffer = Fl_Wayland_Graphics_Driver::create_wld_buffer(pixel_w, pixel_h, false);
     ((Fl_Cairo_Graphics_Driver*)fl_graphics_driver)->needs_commit_tag(
                                             &window->buffer->draw_buffer_needs_commit);
-printf("create_wld_buffer: xid=%p FLTK=%dx%d px=%dx%d f=%.2f wld_s=%d\n",window,pWindow->w(), pWindow->h(), pixel_w, pixel_h,f,wld_s);
+printf("create_wld_buffer: xid=%p FLTK=%dx%d px=%dx%d f=%.2f wld_s=%d d=%d\n",window,pWindow->w(), pWindow->h(), pixel_w, pixel_h,f,wld_s,wld_scale());
   }
   ((Fl_Wayland_Graphics_Driver*)fl_graphics_driver)->set_cairo(
                       window->buffer->draw_buffer.cairo_, f * wld_s);
@@ -2110,12 +2105,12 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   bool true_rescale = Fl_Window::is_a_rescale();
   float f = fl_win ? Fl::screen_scale(pWindow->screen_num()) : 1;
   if (!true_rescale && fl_win && fl_win->buffer) {
-    int scale;
-    float f2 = drawing_scale_factor(scale);
-    int stride = cairo_format_stride_for_width(
-                 Fl_Cairo_Graphics_Driver::cairo_format, int(W * f2 + 0.5f) * scale);
-    size_t bsize = stride * int(H * f2 + 0.5f) * scale;
+    int pixel_w = W, pixel_h = H;
+    calc_buffer_size(pixel_w, pixel_h);
+    int stride = cairo_format_stride_for_width(Fl_Cairo_Graphics_Driver::cairo_format, pixel_w);
+    size_t bsize = stride * pixel_h;
     true_rescale = (bsize != fl_win->buffer->draw_buffer.data_size);
+printf("bsize=%ld draw_buffer.data_size=%ld\n",bsize,fl_win->buffer->draw_buffer.data_size);
   }
   int is_a_resize = (W != w() || H != h() || true_rescale);
   if (is_a_move) force_position(1);
@@ -2506,4 +2501,19 @@ void Fl_Wayland_Window_Driver::activate_(Fl_Window *target) {
     xdg_toplevel_set_parent(top_dr->xdg_toplevel(), NULL);
     wl_surface_commit(target_surface);
   }
+}
+
+
+int Fl_Wayland_Window_Driver::calc_buffer_size(int &W, int &H) {
+  // W,H : input: window size in FLTK units
+  //      output: buffer size in pixels
+  // return value: 1 (when using fractional scale), wld_scale() otherwise
+  struct wld_window *xid = fl_wl_xid(pWindow);
+  int wld_s, d = wld_scale();
+  float f = drawing_scale_factor(wld_s), f2;
+  if (xid->fractional_gui_scale) f2 = f / d; // when using fractional scale
+  else f2 = Fl::screen_scale(pWindow->screen_num()); // when not using fractional scale
+  W = int(W * f2 + 0.5f) * d;
+  H = int(H * f2 + 0.5f) * d;
+  return wld_s;
 }

@@ -145,6 +145,7 @@ public:
   void allow_expand_outside_parent() override { can_expand_outside_parent_ = true; }
   float pixels_per_unit() override;
   float drawing_scale_factor(int &d);
+  int calc_buffer_size(int &pixel_w, int &pixel_h);
 };
 
 
