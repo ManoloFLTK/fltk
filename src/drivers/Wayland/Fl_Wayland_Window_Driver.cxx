@@ -2120,7 +2120,7 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   }
   Fl_Window *parent = this->parent() ? pWindow->window() : NULL;
   struct wld_window *parent_xid = parent ? fl_wl_xid(parent) : NULL;
-//printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
+printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
   if (depth == 1 && fl_win && parent_xid && parent_xid->frame_cb && can_expand_outside_parent_) {
     // When moving or resizing a subwindow independently from its parent while the parent window
     // is being redrawn, the processing depends on whether the moved/resize window
@@ -2510,17 +2510,11 @@ int Fl_Wayland_Window_Driver::calc_buffer_size(int &W, int &H) {
   struct wld_window *xid = fl_wl_xid(pWindow);
   int wld_s, d = wld_scale();
   float f;
-  if (xid->fractional_gui_scale) {
-#if 1 // OLD
+  if (xid->fractional_gui_scale) { // when using fractional scale
     f = drawing_scale_factor(wld_s) / d;
     W = int(W * f + 0.5f) * d;
     H = int(H * f + 0.5f) * d;
-#else // NEW
-    f = drawing_scale_factor(wld_s);
-    W = (int(W * f + 0.5f) / d) * d;
-    H = (int(H * f + 0.5f) / d) * d;
-#endif
-  } else {
+  } else { // without fractional scale
     f = Fl::screen_scale(pWindow->screen_num());
     W = int(W * f + 0.5f) * d;
     H = int(H * f + 0.5f) * d;
