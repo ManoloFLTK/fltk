@@ -2511,6 +2511,7 @@ int Fl_Wayland_Window_Driver::calc_buffer_size(int &W, int &H) {
   int wld_s, d = wld_scale();
   float f;
   if (xid->fractional_gui_scale) { // when using fractional scale
+    if (Fl_Wayland_Screen_Driver::compositor != Fl_Wayland_Screen_Driver::SWAY) d = 1;
     f = drawing_scale_factor(wld_s) / d;
     W = int(W * f + 0.5f) * d;
     H = int(H * f + 0.5f) * d;

@@ -1555,6 +1555,9 @@ static void sync_done(void *data, struct wl_callback *cb, uint32_t time) {
     Fl_Wayland_Screen_Driver::compositor = (pair->found_wf_shell ?
                           Fl_Wayland_Screen_Driver::WAYFIRE : Fl_Wayland_Screen_Driver::MUTTER);
   }
+  char *p = getenv("XDG_CURRENT_DESKTOP");
+  if (p && strstr(p, "sway")) Fl_Wayland_Screen_Driver::compositor = Fl_Wayland_Screen_Driver::SWAY;
+
   if (scr_driver->seat) {
 #if HAVE_CURSOR_SHAPE
     if (!scr_driver->wp_cursor_shape_manager)
@@ -1793,7 +1796,8 @@ static const struct xdg_toplevel_listener xdg_toplevel_listener = {
 
 static bool compute_full_and_maximized_areas(Fl_Wayland_Screen_Driver::output **p_output,
                                              int *p_W, int *p_H) {
-  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified) {
+  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified ||
+      Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::SWAY ) {
     return false;
   }
   Fl_Wayland_Screen_Driver *scr_driver = (Fl_Wayland_Screen_Driver*)Fl::screen_driver();
