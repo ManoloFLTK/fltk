@@ -2510,12 +2510,17 @@ int Fl_Wayland_Window_Driver::calc_buffer_size(int &W, int &H) {
   struct wld_window *xid = fl_wl_xid(pWindow);
   int wld_s, d = wld_scale();
   float f;
+#if HAVE_WP_FRACTIONAL_SCALE
   if (xid->fractional_gui_scale) { // when using fractional scale
-    if (Fl_Wayland_Screen_Driver::compositor != Fl_Wayland_Screen_Driver::SWAY) d = 1;
+    if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::SWAY) {
+      d = ((Fl_Wayland_Screen_Driver*)Fl::screen_driver())->max_wld_scale;
+    } else d = 1;
     f = drawing_scale_factor(wld_s) / d;
     W = int(W * f + 0.5f) * d;
     H = int(H * f + 0.5f) * d;
-  } else { // without fractional scale
+  } else
+#endif // HAVE_WP_FRACTIONAL_SCALE
+  { // without fractional scale
     f = Fl::screen_scale(pWindow->screen_num());
     W = int(W * f + 0.5f) * d;
     H = int(H * f + 0.5f) * d;

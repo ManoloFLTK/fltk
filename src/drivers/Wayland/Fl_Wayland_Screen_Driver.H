@@ -126,6 +126,7 @@ public:
 #if HAVE_WP_FRACTIONAL_SCALE
   struct wp_fractional_scale_manager_v1 *fractional_scale_manager;
   struct wp_viewporter *viewporter;
+  int max_wld_scale;
 #endif
 
 // constructor

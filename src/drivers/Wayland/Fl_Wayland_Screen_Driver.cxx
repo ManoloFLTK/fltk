@@ -1535,6 +1535,9 @@ Fl_Wayland_Screen_Driver::Fl_Wayland_Screen_Driver() : Fl_Unix_Screen_Driver() {
   wp_cursor_shape_manager = NULL;
   wp_cursor_shape_device = NULL;
 #endif
+#if HAVE_WP_FRACTIONAL_SCALE
+  max_wld_scale = 1;
+#endif
 }
 
 
@@ -1929,6 +1932,16 @@ void Fl_Wayland_Screen_Driver::init_workarea()
     workarea_xywh[3] = output->height;
   }
   Fl::handle(FL_SCREEN_CONFIGURATION_CHANGED, NULL);
+#if HAVE_WP_FRACTIONAL_SCALE
+  if (compositor == SWAY) {
+    Fl_Wayland_Screen_Driver::output *output;
+    wl_list_for_each(output, &outputs, link) {
+      if (output->wld_scale > max_wld_scale) {
+        max_wld_scale = output->wld_scale;
+      }
+    }
+  }
+#endif // HAVE_WP_FRACTIONAL_SCALE
 }
 
 
