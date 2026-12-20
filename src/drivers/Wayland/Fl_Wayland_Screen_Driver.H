@@ -39,7 +39,7 @@ private:
   static bool insertion_point_location_is_valid;
 public:
 // type definitions
-  typedef enum {unspecified, MUTTER, WESTON, KWIN, OWL, WAYFIRE, SWAY} compositor_name;
+  typedef enum {unspecified, MUTTER, WESTON, KWIN, OWL, WAYFIRE} compositor_name;
   struct seat {
     struct wl_seat *wl_seat;
     struct wl_pointer *wl_pointer;
@@ -126,7 +126,6 @@ public:
 #if HAVE_WP_FRACTIONAL_SCALE
   struct wp_fractional_scale_manager_v1 *fractional_scale_manager;
   struct wp_viewporter *viewporter;
-  int max_wld_scale;
 #endif
 
 // constructor

@@ -1535,9 +1535,6 @@ Fl_Wayland_Screen_Driver::Fl_Wayland_Screen_Driver() : Fl_Unix_Screen_Driver() {
   wp_cursor_shape_manager = NULL;
   wp_cursor_shape_device = NULL;
 #endif
-#if HAVE_WP_FRACTIONAL_SCALE
-  max_wld_scale = 1;
-#endif
 }
 
 
@@ -1559,7 +1556,21 @@ static void sync_done(void *data, struct wl_callback *cb, uint32_t time) {
                           Fl_Wayland_Screen_Driver::WAYFIRE : Fl_Wayland_Screen_Driver::MUTTER);
   }
   char *p = getenv("XDG_CURRENT_DESKTOP");
-  if (p && strstr(p, "sway")) Fl_Wayland_Screen_Driver::compositor = Fl_Wayland_Screen_Driver::SWAY;
+  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified &&
+      p && strstr(p, "sway")) {
+    // This is an imperfect attempt to detect when sway is the running compositor.
+#if HAVE_WP_FRACTIONAL_SCALE
+    // Because sway has bugs in its support of fractional scale, de-activate such support.
+    if (scr_driver->fractional_scale_manager) {
+      wp_fractional_scale_manager_v1_destroy(scr_driver->fractional_scale_manager);
+      scr_driver->fractional_scale_manager = NULL;
+    }
+    if (scr_driver->viewporter) {
+      wp_viewporter_destroy(scr_driver->viewporter);
+      scr_driver->viewporter = NULL;
+    }
+#endif
+  }
 
   if (scr_driver->seat) {
 #if HAVE_CURSOR_SHAPE
@@ -1799,8 +1810,7 @@ static const struct xdg_toplevel_listener xdg_toplevel_listener = {
 
 static bool compute_full_and_maximized_areas(Fl_Wayland_Screen_Driver::output **p_output,
                                              int *p_W, int *p_H) {
-  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified ||
-      Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::SWAY ) {
+  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified) {
     return false;
   }
   Fl_Wayland_Screen_Driver *scr_driver = (Fl_Wayland_Screen_Driver*)Fl::screen_driver();
@@ -1932,16 +1942,6 @@ void Fl_Wayland_Screen_Driver::init_workarea()
     workarea_xywh[3] = output->height;
   }
   Fl::handle(FL_SCREEN_CONFIGURATION_CHANGED, NULL);
-#if HAVE_WP_FRACTIONAL_SCALE
-  if (compositor == SWAY) {
-    Fl_Wayland_Screen_Driver::output *output;
-    wl_list_for_each(output, &outputs, link) {
-      if (output->wld_scale > max_wld_scale) {
-        max_wld_scale = output->wld_scale;
-      }
-    }
-  }
-#endif // HAVE_WP_FRACTIONAL_SCALE
 }
 
 
