@@ -1555,9 +1555,9 @@ static void sync_done(void *data, struct wl_callback *cb, uint32_t time) {
     Fl_Wayland_Screen_Driver::compositor = (pair->found_wf_shell ?
                           Fl_Wayland_Screen_Driver::WAYFIRE : Fl_Wayland_Screen_Driver::MUTTER);
   }
-  char *p = getenv("XDG_CURRENT_DESKTOP");
+  char *xdg_current_desktop = getenv("XDG_CURRENT_DESKTOP");
   if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified &&
-      p && strstr(p, "sway")) {
+      xdg_current_desktop && strstr(xdg_current_desktop, "sway")) {
     // This is an imperfect attempt to detect when sway is the running compositor.
 #if HAVE_WP_FRACTIONAL_SCALE
     // Because sway has bugs in its support of fractional scale, de-activate such support.

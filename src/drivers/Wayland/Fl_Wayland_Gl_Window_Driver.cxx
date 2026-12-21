@@ -277,11 +277,11 @@ void Fl_Wayland_Gl_Window_Driver::make_current_before() {
       win = fl_wl_xid(pWindow->top_window());
       while (wl_list_empty(&win->outputs)) libdecor_dispatch(scr_dr->libdecor_context, 0);
     }
-/*#if HAVE_WP_FRACTIONAL_SCALE
+#if HAVE_WP_FRACTIONAL_SCALE
     else if (scr_dr->fractional_scale_manager) {
       while (!win->fractional_gui_scale) libdecor_dispatch(scr_dr->libdecor_context, 0);
     }
-#endif*/
+#endif
     int W = pWindow->pixel_w();
     int H = pWindow->pixel_h();
     int scale = Fl_Wayland_Window_Driver::driver(pWindow)->wld_scale();
