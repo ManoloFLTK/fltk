@@ -1555,22 +1555,28 @@ static void sync_done(void *data, struct wl_callback *cb, uint32_t time) {
     Fl_Wayland_Screen_Driver::compositor = (pair->found_wf_shell ?
                           Fl_Wayland_Screen_Driver::WAYFIRE : Fl_Wayland_Screen_Driver::MUTTER);
   }
-  char *xdg_current_desktop = getenv("XDG_CURRENT_DESKTOP");
-  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified &&
-      xdg_current_desktop && strstr(xdg_current_desktop, "sway")) {
-    // This is an imperfect attempt to detect when sway is the running compositor.
 #if HAVE_WP_FRACTIONAL_SCALE
-    // Because sway has bugs in its support of fractional scale, de-activate such support.
-    if (scr_driver->fractional_scale_manager) {
-      wp_fractional_scale_manager_v1_destroy(scr_driver->fractional_scale_manager);
-      scr_driver->fractional_scale_manager = NULL;
+  if (Fl_Wayland_Screen_Driver::compositor == Fl_Wayland_Screen_Driver::unspecified &&
+      scr_driver->fractional_scale_manager) {
+    FILE *cmd = popen("swaymsg -p -t get_version", "r");
+    if (cmd) {
+      char line[100];
+      if (fgets(line, sizeof(line), cmd)) {
+        if (strncmp(line, "sway version ", 13) == 0) {
+          // This is an attempt to detect when sway is the running compositor.
+          // Because sway has bugs in its support of fractional scale, de-activate such support.
+          wp_fractional_scale_manager_v1_destroy(scr_driver->fractional_scale_manager);
+          scr_driver->fractional_scale_manager = NULL;
+          if (scr_driver->viewporter) {
+            wp_viewporter_destroy(scr_driver->viewporter);
+            scr_driver->viewporter = NULL;
+          }
+        }
+      }
+      pclose(cmd);
     }
-    if (scr_driver->viewporter) {
-      wp_viewporter_destroy(scr_driver->viewporter);
-      scr_driver->viewporter = NULL;
-    }
-#endif
   }
+#endif // HAVE_WP_FRACTIONAL_SCALE
 
   if (scr_driver->seat) {
 #if HAVE_CURSOR_SHAPE
