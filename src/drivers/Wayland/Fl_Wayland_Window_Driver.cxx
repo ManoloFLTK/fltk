@@ -381,7 +381,6 @@ void Fl_Wayland_Window_Driver::make_current() {
     window->buffer = Fl_Wayland_Graphics_Driver::create_wld_buffer(pixel_w, pixel_h, false);
     ((Fl_Cairo_Graphics_Driver*)fl_graphics_driver)->needs_commit_tag(
                                             &window->buffer->draw_buffer_needs_commit);
-printf("create_wld_buffer: xid=%p FLTK=%dx%d px=%dx%d f=%.2f wld_s=%d d=%d\n",window,pWindow->w(), pWindow->h(), pixel_w, pixel_h,f,wld_s,wld_scale());
   }
   ((Fl_Wayland_Graphics_Driver*)fl_graphics_driver)->set_cairo(
                       window->buffer->draw_buffer.cairo_, f * wld_s);
@@ -1343,7 +1342,7 @@ static void preferred_scale(void *data, struct wp_fractional_scale_v1 *wp_fracti
     xid->fl_win->size(xid->fl_win->w(), xid->fl_win->h());
     Fl_Window_Driver::driver(xid->fl_win)->is_a_rescale(false);
   }
-printf("preferred_scale: xid=%p fractional_gui_scale=%d%%\n",xid, int(100 * xid->fractional_gui_scale + .5));
+  //printf("preferred_scale=%d%% [xid=%p]\n", int(100*xid->fractional_gui_scale + .5), xid);
 }
 
 static const struct wp_fractional_scale_v1_listener fractional_scale_listener = {
@@ -1652,6 +1651,7 @@ void Fl_Wayland_Window_Driver::makeWindow()
 
 #if HAVE_WP_FRACTIONAL_SCALE
   if (!popup_window() && scr_driver->fractional_scale_manager) {
+    // For now, use fractional scale protocol only for non-popup windows.
     new_window->fractional_scale = wp_fractional_scale_manager_v1_get_fractional_scale(
                                     scr_driver->fractional_scale_manager, new_window->wl_surface);
     wp_fractional_scale_v1_add_listener(new_window->fractional_scale,
@@ -2120,7 +2120,7 @@ void Fl_Wayland_Window_Driver::resize(int X, int Y, int W, int H) {
   }
   Fl_Window *parent = this->parent() ? pWindow->window() : NULL;
   struct wld_window *parent_xid = parent ? fl_wl_xid(parent) : NULL;
-printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
+//printf("resize[%p] %dx%d is_a_resize=%d is_a_move=%d depth=%d parent_xid->frame_cb=%p\n", pWindow,W,H,is_a_resize,is_a_move,depth, (parent_xid?parent_xid->frame_cb:0) );
   if (depth == 1 && fl_win && parent_xid && parent_xid->frame_cb && can_expand_outside_parent_) {
     // When moving or resizing a subwindow independently from its parent while the parent window
     // is being redrawn, the processing depends on whether the moved/resize window
