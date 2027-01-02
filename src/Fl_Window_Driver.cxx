@@ -52,6 +52,11 @@ Fl_Window_Driver::~Fl_Window_Driver() {
   // empty
 }
 
+void Fl_Window_Driver::replace_driver(Fl_Window *win, Fl_Window_Driver *driver) {
+  delete win->pWindowDriver;
+  win->pWindowDriver = driver;
+}
+
 // accessors to Fl_Window private stuff
 int Fl_Window_Driver::force_position() {return pWindow->force_position(); }
 void Fl_Window_Driver::force_position(int c) { pWindow->force_position(c); }

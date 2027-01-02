@@ -314,6 +314,7 @@ elseif(FLTK_USE_WAYLAND)
     drivers/Wayland/Fl_Wayland_Graphics_Driver.cxx
     drivers/Wayland/Fl_Wayland_Copy_Surface_Driver.cxx
     drivers/Wayland/Fl_Wayland_Image_Surface_Driver.cxx
+    drivers/Wayland/Fl_Wayland_Layer_Shell.cxx
     drivers/Wayland/fl_wayland_clipboard_dnd.cxx
     drivers/Wayland/fl_wayland_platform_init.cxx
     drivers/Cairo/Fl_Cairo_Graphics_Driver.cxx
@@ -342,6 +343,7 @@ elseif(FLTK_USE_WAYLAND)
     drivers/Posix/Fl_Posix_System_Driver.H
     drivers/Wayland/Fl_Wayland_Screen_Driver.H
     drivers/Wayland/Fl_Wayland_Window_Driver.H
+    drivers/Wayland/Fl_Wayland_Layer_Shell.H
     drivers/Wayland/Fl_Wayland_Graphics_Driver.H
     drivers/Cairo/Fl_Cairo_Graphics_Driver.H
     drivers/Cairo/Fl_X11_Cairo_Graphics_Driver.H
@@ -854,6 +856,18 @@ if(UNIX AND FLTK_USE_WAYLAND)
   )
   list(APPEND STATIC_FILES "gtk-shell-protocol.c")
   list(APPEND SHARED_FILES "gtk-shell-protocol.c")
+
+  # wlr-layer-shell is not part of wayland-protocols; the XML is shipped with FLTK
+  set(INFILE ${CMAKE_CURRENT_SOURCE_DIR}/drivers/Wayland/wlr-layer-shell-unstable-v1.xml)
+  add_custom_command(
+    OUTPUT wlr-layer-shell-protocol.c wlr-layer-shell-client-protocol.h
+    COMMAND wayland-scanner private-code  ${INFILE} wlr-layer-shell-protocol.c
+    COMMAND wayland-scanner client-header ${INFILE} wlr-layer-shell-client-protocol.h
+    DEPENDS ${INFILE}
+    VERBATIM
+  )
+  list(APPEND STATIC_FILES "wlr-layer-shell-protocol.c")
+  list(APPEND SHARED_FILES "wlr-layer-shell-protocol.c")
 
   set(INFILE ${PROTOCOLS}/unstable/text-input/text-input-unstable-v3.xml)
   fl_check_required_file(STOP_REQUIRED ${INFILE})

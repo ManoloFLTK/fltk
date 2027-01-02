@@ -63,6 +63,8 @@ public:
   Fl_Window_Driver(Fl_Window *);
   virtual ~Fl_Window_Driver();
   static Fl_Window_Driver *newWindowDriver(Fl_Window *);
+  /** Replaces the driver of a window that is not shown; deletes the previous one */
+  static void replace_driver(Fl_Window *win, Fl_Window_Driver *driver);
   static fl_uintptr_t xid(const Fl_Window *win);
   static Fl_Window *find(fl_uintptr_t xid);
   int wait_for_expose_value;

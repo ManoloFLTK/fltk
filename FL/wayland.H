@@ -46,6 +46,54 @@ extern FL_EXPORT cairo_t *fl_wl_gc();
 extern FL_EXPORT struct wl_compositor *fl_wl_compositor();
 /** Returns the current buffer scaling factor for \p window. */
 extern FL_EXPORT int fl_wl_buffer_scale(Fl_Window *window);
+
+/** \name Layer-shell windows (zwlr_layer_shell_v1)
+ Panels, docks, desktops and similar shell windows anchored to screen edges.
+ Call fl_wl_layer_window() before the window is shown. If the compositor does
+ not support layer-shell the window is shown as an ordinary borderless toplevel;
+ fl_wl_layer_shell_available() tells which case applies.
+ */
+/**@{*/
+/** Layers, as in zwlr_layer_shell_v1 */
+enum Fl_Wl_Layer {
+  FL_WL_LAYER_BACKGROUND = 0,
+  FL_WL_LAYER_BOTTOM = 1,
+  FL_WL_LAYER_TOP = 2,
+  FL_WL_LAYER_OVERLAY = 3
+};
+/** Anchor bits, as in zwlr_layer_surface_v1 */
+enum Fl_Wl_Anchor {
+  FL_WL_ANCHOR_TOP = 1,
+  FL_WL_ANCHOR_BOTTOM = 2,
+  FL_WL_ANCHOR_LEFT = 4,
+  FL_WL_ANCHOR_RIGHT = 8
+};
+/** Keyboard interactivity, as in zwlr_layer_surface_v1 */
+enum Fl_Wl_Keyboard {
+  FL_WL_KEYBOARD_NONE = 0,
+  FL_WL_KEYBOARD_EXCLUSIVE = 1,
+  FL_WL_KEYBOARD_ON_DEMAND = 2
+};
+/** Returns non-zero if the compositor supports zwlr_layer_shell_v1. Opens the display if needed. */
+extern FL_EXPORT int fl_wl_layer_shell_available();
+/** Makes \p win a layer-shell surface when it is shown.
+ \param win a top-level window, not yet shown
+ \param layer one of Fl_Wl_Layer
+ \param anchor a combination of Fl_Wl_Anchor; anchoring to two opposite edges makes
+   the compositor choose the size in that direction
+ \param exclusive_zone pixels reserved at the anchored edge (0: none, -1: ignore other zones)
+ \param keyboard one of Fl_Wl_Keyboard
+ \param name_space the layer namespace (e.g. "panel"); may be NULL
+ */
+extern FL_EXPORT void fl_wl_layer_window(Fl_Window *win, int layer, int anchor,
+                                         int exclusive_zone, int keyboard,
+                                         const char *name_space);
+/** Changes the exclusive zone of a layer window (shown or not). */
+extern FL_EXPORT void fl_wl_layer_set_exclusive_zone(Fl_Window *win, int exclusive_zone);
+/** Changes the margins of a layer window (shown or not). */
+extern FL_EXPORT void fl_wl_layer_set_margin(Fl_Window *win, int top, int right, int bottom, int left);
+/**@}*/
+
 typedef void *EGLContext;
 /** Returns the EGLContext corresponding to the given GLContext */
 extern FL_EXPORT EGLContext fl_wl_glcontext(GLContext rc);
